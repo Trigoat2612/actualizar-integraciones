@@ -3,6 +3,7 @@
 CREATE TABLE IF NOT EXISTS public.tactical_published_overrides (
  source_batch_id UUID NOT NULL REFERENCES public.migration_batches(id),
  source_row INTEGER NOT NULL REFERENCES public.tactical_tracking(source_row),
+ status_raw TEXT,
  dependency TEXT NOT NULL DEFAULT '',
  development_close TEXT NOT NULL DEFAULT '',
  tests_close TEXT NOT NULL DEFAULT '',

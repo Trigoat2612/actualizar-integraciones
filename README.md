@@ -135,3 +135,15 @@ La ruta `/api/export` sigue generando el Excel consolidado para sincronizar el d
 La aplicación pública conserva la lectura sin autenticación; **solo el Actualizador autenticado** puede escribir.
 En Seguimiento aparece el enlace «Editar campos y publicar en Seguimiento» que abre la integración
 correspondiente del Actualizador con el parámetro `sourceRow`.
+
+
+## Edición de estado de integración (22/11/2026)
+
+El formulario **Editar campos del dashboard** también permite elegir el **Estado de la integración**.
+Admite los estados actuales del Excel y las opciones operativas «En Desarrollo» y «Observado».
+Los cambios se preparan y publican junto con dependencia, fechas y consideraciones; el servidor
+verifica la versión de origen, valida los valores y audita el estado anterior y posterior.
+La publicación utiliza el campo nullable `public.tactical_published_overrides.status_raw`:
+si es NULL continúa vigente el valor del Excel. No modifica `public.tactical_tracking` ni el archivo original.
+En instalaciones existentes aplicar `db/migration_tracking_status.sql` antes de desplegar.
+El dashboard público debe leer la sobreescritura y recalcular su clasificación al consultar Neon.

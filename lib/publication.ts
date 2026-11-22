@@ -13,7 +13,7 @@ export type PublishedIntegration={
 };
 export async function readPublishedIntegrations(pool:Pool|PoolClient):Promise<PublishedIntegration[]>{
  const query=[
-  'SELECT i.id::text AS id,i.source_numero,t.integration_name AS name,t.status_raw AS status,',
+  'SELECT i.id::text AS id,i.source_numero,t.integration_name AS name,COALESCE(o.status_raw,t.status_raw) AS status,',
   'COALESCE(o.dependency,t.dependency) AS dependency,t.criticality_raw AS criticality,',
   'COALESCE(o.situational_history,t.situational_history) AS situational_log,',
   "COALESCE(r.observation,'') AS observation,",

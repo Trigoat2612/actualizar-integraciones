@@ -39,10 +39,10 @@ test('Solo nuevas aprobadas, nunca propuestas pendientes, y sin duplicados tras 
  assert.match(api,/existing\.has\(normalize\(line\)\)/);
  assert.match(api,/actualIds\.join\(','\)!==claimedIds\.join\(','\)/);
 });
-test('Interfaz ofrece cinco campos, guardado por lotes y publicación explícita',()=>{
+test('Interfaz ofrece seis campos, guardado por lotes y publicación explícita',()=>{
  const editor=read('app/components/TrackingFieldPublisher.tsx');
  const journal=read('app/components/BitacoraWorkspace.tsx');
- for(const field of ['Dependencia','Cierre de desarrollo','Cierre de pruebas SOFTPLAN / GTI','Validación GSJ','Consideraciones'])
+ for(const field of ['Estado de la integración','Dependencia','Cierre de desarrollo','Cierre de pruebas SOFTPLAN / GTI','Validación GSJ','Consideraciones'])
   assert.ok(editor.includes(field),field);
  assert.match(editor,/Guardar cambios para publicar/);
  assert.match(editor,/Publicar en Seguimiento/);
@@ -50,4 +50,18 @@ test('Interfaz ofrece cinco campos, guardado por lotes y publicación explícita
  assert.match(editor,/revision:string/);
  assert.match(journal,/sourceRow/);
  assert.match(journal,/TrackingFieldPublisher/);
+});
+
+test('El estado usa opciones explícitas y se publica con auditoría, sin editar el Excel',()=>{
+ const ui=read('app/components/TrackingFieldPublisher.tsx');
+ const api=read('app/api/seguimiento/route.ts');
+ const publication=read('lib/publication.ts');
+ const migration=read('db/migration_tracking_status.sql');
+ assert.match(ui,/f.key==='status'/);
+ assert.match(ui,/TRACKING_STATUSES/);
+ assert.match(api,/status_raw=EXCLUDED.status_raw/);
+ assert.match(api,/c.after.status/);
+ assert.match(api,/TRACKING_STATUSES.some/);
+ assert.match(publication,/COALESCE\(o.status_raw,t.status_raw\) AS status/);
+ assert.match(migration,/ADD COLUMN IF NOT EXISTS status_raw TEXT/);
 });

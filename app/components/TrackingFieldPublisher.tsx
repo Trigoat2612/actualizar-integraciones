@@ -1,15 +1,17 @@
 'use client';
 import {useEffect,useState} from 'react';
+import {TRACKING_STATUSES} from '../../lib/tracking-status';
 
-type Fields={dependency:string;development_close:string;test_close:string;validation_close:string;considerations:string};
+type Fields={status:string;dependency:string;development_close:string;test_close:string;validation_close:string;considerations:string};
 type Integration={
- id:number;source_row?:number;source_batch_id?:string;name:string;
+ id:number;source_row?:number;source_batch_id?:string;name:string;status:string;
  dependency:string;development_close?:string;test_close?:string;validation_close?:string;considerations?:string;
 };
 type Draft={id:string;expected:Fields;values:Fields};
 type Ready={batchId:string;sourceLabel:string;publishedAt:string|null;approvedCount:number;
  approved:Array<{id:string;integration:string;day:string;detail:string}>};
 const fields: Array<{key:keyof Fields;label:string}>=[
+ {key:'status',label:'Estado de la integración'},
  {key:'dependency',label:'Dependencia'},
  {key:'development_close',label:'Cierre de desarrollo'},
  {key:'test_close',label:'Cierre de pruebas SOFTPLAN / GTI'},
@@ -17,7 +19,7 @@ const fields: Array<{key:keyof Fields;label:string}>=[
  {key:'considerations',label:'Consideraciones'}
 ];
 const values=(i:Integration):Fields=>({
- dependency:i.dependency||'',development_close:i.development_close||'',
+ status:i.status||'',dependency:i.dependency||'',development_close:i.development_close||'',
  test_close:i.test_close||'',validation_close:i.validation_close||'',
  considerations:i.considerations||''
 });
@@ -91,7 +93,7 @@ export default function TrackingFieldPublisher({
   <section className="panel tracking-edit-panel">
    <div className="base-header"><div>
     <h2>Editar campos del dashboard</h2>
-    <p className="muted">Dependencia, fechas y consideraciones de {active?.name||'la integración seleccionada'}. Prepara varios cambios y publícalos juntos.</p>
+    <p className="muted">Estado, dependencia, fechas y consideraciones de {active?.name||'la integración seleccionada'}. Prepara varios cambios y publícalos juntos.</p>
    </div>
     <button className="ui-secondary" type="button" disabled={!active||busy} onClick={()=>editing?.id===selectedId?setEditing(null):begin()}>
      {editing?.id===selectedId?'Cancelar edición':'Editar campos'}
@@ -104,6 +106,11 @@ export default function TrackingFieldPublisher({
       {f.key==='considerations'?
        <textarea rows={4} value={editing.values[f.key]} maxLength={8000}
         onChange={e=>change(f.key,e.target.value)}/>:
+       f.key==='status'?
+       <select value={editing.values.status} onChange={e=>change('status',e.target.value)}>
+        {[...new Set([editing.values.status,...TRACKING_STATUSES])].filter(Boolean).map(status=>
+         <option value={status} key={status}>{status}</option>)}
+       </select>:
        <input value={editing.values[f.key]} maxLength={200}
         onChange={e=>change(f.key,e.target.value)} placeholder="Valor o fecha según seguimiento"/>}
      </label>)}
@@ -115,7 +122,7 @@ export default function TrackingFieldPublisher({
     <div className="tracking-values">
      {fields.map(f=><div className={f.key==='considerations'?'tracking-wide':''} key={f.key}>
       <b>{f.label}</b>
-      <span>{(drafts[selectedId]?.values[f.key]??values(active||{id:0,name:'',dependency:''})[f.key])||'No registrado'}</span>
+      <span>{(drafts[selectedId]?.values[f.key]??values(active||{id:0,name:'',status:'',dependency:''})[f.key])||'No registrado'}</span>
      </div>)}
     </div>}
    {drafts[selectedId]&&<p className="tracking-pending-note">Cambios preparados para esta integración, pendientes de publicación.</p>}

@@ -4,15 +4,16 @@ import {authorized} from '../../../lib/security';
 import {db,cleanError} from '../../../lib/db';
 import {readPublishedIntegrations,type PublishedIntegration} from '../../../lib/publication';
 import type {PoolClient} from 'pg';
+import {TRACKING_STATUSES} from '../../../lib/tracking-status';
 
 export const runtime='nodejs';export const dynamic='force-dynamic';export const maxDuration=60;
-const fields=['dependency','development_close','test_close','validation_close','considerations'] as const;
+const fields=['status','dependency','development_close','test_close','validation_close','considerations'] as const;
 type Field=typeof fields[number];
 type FieldValues=Record<Field,string>;
 type Draft={id:string;expected:FieldValues;values:FieldValues};
 type Approved={id:string;integration_id:string;observed_on:Date|string;detail:string;agreement:string;pending:string;responsible:string;name:string;approved_at:string};
 const texts=(row:PublishedIntegration):FieldValues=>({
- dependency:row.dependency||'',development_close:row.development_close||'',
+ status:row.status||'',dependency:row.dependency||'',development_close:row.development_close||'',
  test_close:row.test_close||'',validation_close:row.validation_close||'',
  considerations:row.considerations||''
 });
@@ -40,6 +41,8 @@ function parseDrafts(value:unknown):Draft[]{
    const next=(item.values as Record<string,unknown>|undefined)?.[k];
    if(typeof old!=='string'||typeof next!=='string'||old.length>max||next.length>max||
       old.includes('\0')||next.includes('\0'))throw Error('Campo inválido o demasiado largo: '+k);
+   if(k==='status'&&next!==old&&!TRACKING_STATUSES.some(status=>status===next))
+    throw Error('Estado de integración no admitido.');
    expected[k]=old;values[k]=next;
   }
   out.push({id,expected,values});
@@ -144,18 +147,18 @@ export async function POST(req:NextRequest){
    [publicationId,batchId,user.email,JSON.stringify(audit)]);
   const insertSql=[
    'INSERT INTO public.tactical_published_overrides(',
-   'source_batch_id,source_row,dependency,development_close,tests_close,gsj_validation,',
+   'source_batch_id,source_row,status_raw,dependency,development_close,tests_close,gsj_validation,',
    'considerations,situational_history,published_by,published_at)',
-   'VALUES($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,now())',
+   'VALUES($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10,now())',
    'ON CONFLICT(source_batch_id,source_row) DO UPDATE SET',
-   'dependency=EXCLUDED.dependency,development_close=EXCLUDED.development_close,',
+   'status_raw=EXCLUDED.status_raw,dependency=EXCLUDED.dependency,development_close=EXCLUDED.development_close,',
    'tests_close=EXCLUDED.tests_close,gsj_validation=EXCLUDED.gsj_validation,',
    'considerations=EXCLUDED.considerations,situational_history=EXCLUDED.situational_history,',
    'published_by=EXCLUDED.published_by,published_at=now()'
   ].join(' ');
   for(const c of changes.values()){
    await client.query(insertSql,[
-    batchId,c.row.source_row,c.after.dependency,c.after.development_close,c.after.test_close,
+    batchId,c.row.source_row,c.after.status,c.after.dependency,c.after.development_close,c.after.test_close,
     c.after.validation_close,c.after.considerations,c.history,user.email]);
    for(const proposalId of c.proposalIds){
     await client.query(
